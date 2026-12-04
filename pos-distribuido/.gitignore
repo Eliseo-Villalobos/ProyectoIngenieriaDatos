@@ -21,3 +21,7 @@ Thumbs.db
 # Clúster de prueba local de Mongo (Persona 3)
 infra/local-prueba/keyfile/
 infra/local-prueba/.env.local
+
+# Persona 1: ensayo local y config generada
+infra/prueba-local/.env
+infra/monitoring/prometheus.yml

@@ -80,3 +80,19 @@ if __name__ == "__main__":
     v = list(generar_ventas())
     print("ventas:", len(v), "| renglones:", sum(len(x["items"]) for x in v),
           "| venta 1:", v[0]["sucursal_id"], v[0]["total"], "| venta 15000:", v[-1]["total"])
+
+
+def leer_env() -> dict:
+    """Lee infra/.env (o el archivo en POS_ENV_FILE) sin dependencias extra. Lo usa gen_mysql.py."""
+    import os
+    from pathlib import Path
+    ruta = Path(os.environ.get("POS_ENV_FILE") or Path(__file__).resolve().parents[1] / "infra" / ".env")
+    if not ruta.exists():
+        raise SystemExit(f"No encuentro {ruta}. Copia infra/.env.example como infra/.env")
+    cfg = {}
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        linea = linea.strip()
+        if linea and not linea.startswith("#") and "=" in linea:
+            k, v = linea.split("=", 1)
+            cfg[k.strip()] = v.strip()
+    return cfg

@@ -1,0 +1,58 @@
+# Plantilla. NO edites prometheus.yml a mano: se genera con
+#   powershell -ExecutionPolicy Bypass -File infra\monitoring\generar-prometheus.ps1
+# que reemplaza __PC1_IP__, __PC2_IP__ y __PC3_IP__ con los valores de infra\.env.
+
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # ---------- MySQL (Persona 1) ----------
+  - job_name: mysql
+    static_configs:
+      - targets: ["mysqld-exp-pc1:9104"]
+        labels: { nodo: "mysql-pc1", pc: "PC1" }
+      - targets: ["mysqld-exp-pc3:9104"]
+        labels: { nodo: "mysql-pc3", pc: "PC3" }
+
+  # ---------- PostgreSQL (Persona 2) ----------
+  - job_name: postgres
+    static_configs:
+      - targets: ["pg-exp-pc2:9187"]
+        labels: { nodo: "postgres-pc2", pc: "PC2" }
+      - targets: ["pg-exp-pc3:9187"]
+        labels: { nodo: "postgres-pc3", pc: "PC3" }
+
+  # ---------- MongoDB (Persona 3) ----------
+  - job_name: mongodb
+    static_configs:
+      - targets: ["mongo-exp-pc1:9216"]
+        labels: { nodo: "shardA-pc1", pc: "PC1" }
+      - targets: ["mongo-exp-pc2:9216"]
+        labels: { nodo: "shardA-pc2", pc: "PC2" }
+      - targets: ["mongo-exp-pc3:9216"]
+        labels: { nodo: "shardA-pc3", pc: "PC3" }
+      - targets: ["mongos-exp:9216"]
+        labels: { nodo: "mongos-pc1", pc: "PC1" }
+
+  # ---------- Computadoras (windows_exporter en cada PC) ----------
+  - job_name: hosts
+    static_configs:
+      - targets: ["__PC1_IP__:9182"]
+        labels: { nodo: "PC1", pc: "PC1" }
+      - targets: ["__PC2_IP__:9182"]
+        labels: { nodo: "PC2", pc: "PC2" }
+      - targets: ["__PC3_IP__:9182"]
+        labels: { nodo: "PC3", pc: "PC3" }
+
+  # ---------- API (Persona 2) ----------
+  - job_name: api
+    static_configs:
+      - targets: ["__PC2_IP__:8000"]
+        labels: { nodo: "api-pc2", pc: "PC2" }
+      - targets: ["__PC3_IP__:8000"]
+        labels: { nodo: "api-pc3", pc: "PC3" }
