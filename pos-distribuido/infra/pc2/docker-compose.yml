@@ -1,0 +1,71 @@
+# =====================================================================================
+#  PC2 — 192.168.1.102  (ver infra/.env)
+#  Cada persona edita SOLO su sección. Persona 3 agrega aquí mongo cfg/shard/mongos de PC2.
+#
+#  Levantar:   cd infra\pc2   y   docker compose --env-file ..\.env up -d
+# =====================================================================================
+services:
+
+  # ===== PostgreSQL primario (Persona 2) =====
+  pg-primary:
+    image: postgres:16            # NO usar 18: cambió la ruta de datos
+    container_name: pg-primary
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${PG_SUPERUSER_PASSWORD}
+      # Las leen los scripts de initdb/ (solo en el primer arranque)
+      PG_REPL_PASSWORD: ${PG_REPL_PASSWORD}
+      PG_APP_PASSWORD: ${PG_APP_PASSWORD}
+      PG_EXPORTER_PASSWORD: ${PG_EXPORTER_PASSWORD}
+    command:
+      - postgres
+      - -c
+      - wal_level=replica           # escribe en el WAL lo necesario para replicar
+      - -c
+      - max_wal_senders=10          # cuántas réplicas pueden conectarse
+      - -c
+      - max_replication_slots=10
+      - -c
+      - wal_keep_size=512MB         # WAL extra que se guarda aunque nadie lo pida
+      - -c
+      - max_slot_wal_keep_size=4GB  # tope: si PC3 se apaga días, el slot no llena el disco de PC2
+      - -c
+      - hot_standby=on
+      - -c
+      - max_connections=300
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+    ports: ["5432:5432"]
+    volumes:
+      - pg_primary_data:/var/lib/postgresql/data
+      - ../postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ../postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ../postgres/schema.sql:/opt/pos/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ===== PostgreSQL: reincorporar PC2 como STANDBY de PC3 tras un failover (Persona 2) =====
+  # Solo se levanta a mano con:  docker compose --env-file ..\.env --profile rejoin up -d pg-standby-pc2
+  # (antes hay que quitar pg-primary y borrar su volumen; ver docs/guia/PASOS-PERSONA2.md)
+  pg-standby-pc2:
+    profiles: ["rejoin"]
+    image: postgres:16
+    container_name: pg-standby-pc2
+    restart: unless-stopped
+    user: postgres
+    environment:
+      PRIMARY_HOST: ${PC3_IP}
+      SLOT_NAME: standby_pc2
+      PG_REPL_PASSWORD: ${PG_REPL_PASSWORD}
+    entrypoint: ["bash", "/opt/pos/standby-entrypoint.sh"]
+    ports: ["5432:5432"]
+    volumes:
+      - pg_primary_data:/var/lib/postgresql/data
+      - ../postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ../postgres/standby-entrypoint.sh:/opt/pos/standby-entrypoint.sh:ro
+
+volumes:
+  pg_primary_data:

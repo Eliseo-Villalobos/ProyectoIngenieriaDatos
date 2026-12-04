@@ -1,0 +1,34 @@
+# =====================================================================================
+#  PC3 — 192.168.1.103  (ver infra/.env)
+#  Cada persona edita SOLO su sección.
+#  Persona 1 agrega aquí la réplica MySQL; Persona 3 agrega mongo cfg/shard de PC3.
+#
+#  Levantar:   cd infra\pc3   y   docker compose --env-file ..\.env up -d
+# =====================================================================================
+services:
+
+  # ===== PostgreSQL standby (Persona 2) =====
+  # La primera vez clona a PC2 con pg_basebackup (tarda 1-2 min); después solo arranca.
+  pg-standby:
+    image: postgres:16
+    container_name: pg-standby
+    restart: unless-stopped
+    user: postgres
+    environment:
+      PRIMARY_HOST: ${PC2_IP}
+      SLOT_NAME: standby_pc3
+      PG_REPL_PASSWORD: ${PG_REPL_PASSWORD}
+    entrypoint: ["bash", "/opt/pos/standby-entrypoint.sh"]
+    ports: ["5432:5432"]
+    volumes:
+      - pg_standby_data:/var/lib/postgresql/data
+      - ../postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ../postgres/standby-entrypoint.sh:/opt/pos/standby-entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  pg_standby_data:

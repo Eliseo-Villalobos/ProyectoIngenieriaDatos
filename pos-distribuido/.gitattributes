@@ -1,0 +1,7 @@
+# Todo archivo de texto se guarda con finales de línea LF (estilo Linux).
+# Es obligatorio: los contenedores son Linux y un .sh o un .conf con CRLF (Windows) falla
+# con errores raros como "bad interpreter" o "invalid line".
+* text=auto eol=lf
+
+# Los .ps1 sí se quedan con CRLF porque solo se usan en Windows.
+*.ps1 text eol=crlf

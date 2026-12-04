@@ -1,0 +1,19 @@
+# Secretos: NUNCA se suben
+infra/.env
+infra/mongo/keyfile/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Archivos que genera la API al correr
+*.log
+cola_reintentos.jsonl
+
+# Editores / SO
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
