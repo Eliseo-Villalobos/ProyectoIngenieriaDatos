@@ -8,6 +8,123 @@
 services:
 
   # ===== MySQL primario y Monitoreo (Persona 1) =====
+  # Parametros en "command" y no en un .cnf montado: en Windows el archivo
+  # montado aparece con permisos 777 y MySQL lo ignora.
+  # Sin MYSQL_DATABASE ni initdb: todo se crea DESPUES de activar la replicacion.
+  mysql-primary:
+    image: mysql:8.4
+    container_name: mysql-primary
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --skip-name-resolve
+      - --max-connections=500
+    ports: ["3306:3306"]
+    volumes:
+      - mysql_primary_data:/var/lib/mysql
+
+  # ===================== Monitoreo (Persona 1) =====================
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    # GRAFANA_PORT en infra/.env si el 3000 ya esta ocupado en PC1
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+
+  # --- Exporters de MySQL ---
+  mysqld-exp-pc1:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exp-pc1
+    restart: unless-stopped
+    command: ["--mysqld.address=${PC1_IP}:3306", "--mysqld.username=exporter"]
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD}
+
+  mysqld-exp-pc3:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exp-pc3
+    restart: unless-stopped
+    command: ["--mysqld.address=${PC3_IP}:3306", "--mysqld.username=exporter"]
+    environment:
+      MYSQLD_EXPORTER_PASSWORD: ${MYSQL_EXPORTER_PASSWORD}
+
+  # --- Exporters de PostgreSQL (el usuario "exporter" lo crea Persona 2) ---
+  pg-exp-pc2:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: pg-exp-pc2
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://exporter:${PG_EXPORTER_PASSWORD}@${PC2_IP}:5432/postgres?sslmode=disable"
+
+  pg-exp-pc3:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: pg-exp-pc3
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_NAME: "postgresql://exporter:${PG_EXPORTER_PASSWORD}@${PC3_IP}:5432/postgres?sslmode=disable"
+
+  # --- Exporters de MongoDB (los usuarios "exporter" los crea Persona 3) ---
+  mongo-exp-pc1:
+    image: percona/mongodb_exporter:0.40
+    container_name: mongo-exp-pc1
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://exporter:${MONGO_EXPORTER_PASSWORD}@${PC1_IP}:27018/admin?directConnection=true
+      - --collect-all
+      - --compatible-mode
+
+  mongo-exp-pc2:
+    image: percona/mongodb_exporter:0.40
+    container_name: mongo-exp-pc2
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://exporter:${MONGO_EXPORTER_PASSWORD}@${PC2_IP}:27018/admin?directConnection=true
+      - --collect-all
+      - --compatible-mode
+
+  mongo-exp-pc3:
+    image: percona/mongodb_exporter:0.40
+    container_name: mongo-exp-pc3
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://exporter:${MONGO_EXPORTER_PASSWORD}@${PC3_IP}:27018/admin?directConnection=true
+      - --collect-all
+      - --compatible-mode
+
+  mongos-exp:
+    image: percona/mongodb_exporter:0.40
+    container_name: mongos-exp
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://exporter:${MONGO_EXPORTER_PASSWORD}@${PC1_IP}:27017/admin
+      - --collect-all
+      - --compatible-mode
+
 
   # ===== MongoDB (Persona 3) =====
   mongo-cfg:
@@ -72,6 +189,10 @@ services:
       - ../mongo/keyfile:/kf:ro
 
 volumes:
+  # ===== MySQL y Monitoreo (Persona 1) =====
+  mysql_primary_data:
+  prometheus_data:
+  grafana_data:
   # ===== MongoDB (Persona 3) =====
   mongo_cfg_data:
   mongo_shard_a_data:

@@ -79,8 +79,29 @@ services:
       - ../mongo/keyfile:/kf:ro
   # (PC3 no lleva mongos)
 
+  # ===================== MySQL replica (Persona 1) =====================
+  mysql-replica:
+    image: mysql:8.4
+    container_name: mysql-replica
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command:
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --relay-log=relay-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-replica-updates=ON
+      - --skip-name-resolve
+      - --max-connections=500
+    ports: ["3306:3306"]
+    volumes:
+      - mysql_replica_data:/var/lib/mysql
+
 volumes:
   pg_standby_data:
+  mysql_replica_data:
   # ===== MongoDB (Persona 3) =====
   mongo_cfg_data:
   mongo_shard_a_data:

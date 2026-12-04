@@ -1,0 +1,66 @@
+# Prueba local de la parte de Persona 1 en UNA sola computadora.
+# Simula PC1 (primario, puerto 3316) y PC3 (replica, puerto 3317) + monitoreo.
+# Sirve para ensayar los scripts antes del dia de integracion.
+#
+#   cd infra\prueba-local
+#   docker compose --env-file .env up -d
+#   (ver LEEME en docs/persona1/LEEME.md, seccion "Ensayo en una sola PC")
+#
+# Para borrar todo:  docker compose --env-file .env down -v
+
+name: pos-prueba-p1
+
+services:
+  mysql-primary:
+    image: mysql:8.4
+    container_name: mysql-primary
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command: [--server-id=1, --log-bin=mysql-bin, --gtid-mode=ON, --enforce-gtid-consistency=ON,
+              --skip-name-resolve, --max-connections=500]
+    ports: ["3316:3306"]
+    volumes: [primario:/var/lib/mysql]
+
+  mysql-replica:
+    image: mysql:8.4
+    container_name: mysql-replica
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    command: [--server-id=2, --log-bin=mysql-bin, --relay-log=relay-bin, --gtid-mode=ON,
+              --enforce-gtid-consistency=ON, --log-replica-updates=ON, --skip-name-resolve,
+              --max-connections=500]
+    ports: ["3317:3306"]
+    volumes: [replica:/var/lib/mysql]
+
+  mysqld-exp-pc1:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exp-pc1
+    command: ["--mysqld.address=mysql-primary:3306", "--mysqld.username=exporter"]
+    environment: { MYSQLD_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD}" }
+
+  mysqld-exp-pc3:
+    image: prom/mysqld-exporter:v0.17.2
+    container_name: mysqld-exp-pc3
+    command: ["--mysqld.address=mysql-replica:3306", "--mysqld.username=exporter"]
+    environment: { MYSQLD_EXPORTER_PASSWORD: "${MYSQL_EXPORTER_PASSWORD}" }
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: prometheus
+    command: [--config.file=/etc/prometheus/prometheus.yml, --web.enable-lifecycle]
+    volumes: [./prometheus-local.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - ../monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3030:3000"]
+
+volumes:
+  primario:
+  replica:

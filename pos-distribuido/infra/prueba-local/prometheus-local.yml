@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: mysql
+    static_configs:
+      - targets: ["mysqld-exp-pc1:9104"]
+        labels: { nodo: "mysql-pc1", pc: "PC1" }
+      - targets: ["mysqld-exp-pc3:9104"]
+        labels: { nodo: "mysql-pc3", pc: "PC3" }
