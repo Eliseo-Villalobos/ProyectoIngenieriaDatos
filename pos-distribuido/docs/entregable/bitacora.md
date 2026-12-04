@@ -10,7 +10,10 @@
 | 3 | 04-dic | P3 | Scripts PowerShell | Acentos salían como `Ã³` | PowerShell 5.1 lee .ps1 sin BOM como ANSI | Guardar los .ps1 en UTF-8 **con BOM** | 5 min |
 | 4 | 04-dic | P3 | mongosh | `sh.status()` no mostraba nada al correr con `--file` | En modo script los valores no se imprimen solos | `printjson(sh.status())` | 5 min |
 | 5 | 04-dic | P3 | PowerShell + docker | `mongosh --eval "..."` daba `SyntaxError` | PowerShell 5.1 quita las comillas internas al pasar argumentos a programas | Copiar un `.js` al contenedor (`docker cp`) y usar `--file` | 10 min |
-| 6 | | | | | | | |
+| 6 | 04-dic | P2 | API (`main.py`) | `POST /turnos` con un empleado de otra sucursal respondía **500** | `mysql_repo` lanza `ValueError` y no había manejador | `@app.exception_handler(ValueError)` → 400; prueba `test_turno_con_empleado_invalido_responde_400` | 10 min |
+| 7 | 04-dic | P2 | Scripts Python (Windows) | `UnicodeEncodeError: 'charmap' codec can't encode character '→'` al redirigir la salida de `probar_pg_real.py` | Con la salida redirigida, Python en Windows usa cp1252 | `$env:PYTHONIOENCODING="utf-8"` antes de ejecutar | 5 min |
+| 8 | 04-dic | P2 | API (`app.db`) | `pymongo.errors.ConfigurationError: A password is required` al correr un script solo de PostgreSQL | Importar `app.db` carga los 3 repos reales; `mongo_repo` crea el cliente al importarse y exige `MONGO_APP_PASSWORD` | Para probar solo PG: `FAKE_MONGO=1` y `FAKE_MYSQL=1`; en las PCs reales el `.env` trae la contraseña | 5 min |
+| 9 | | | | | | | |
 
 ## Problemas comunes de MongoDB (para reconocerlos rápido)
 
