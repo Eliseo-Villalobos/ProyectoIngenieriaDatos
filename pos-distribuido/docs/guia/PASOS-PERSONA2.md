@@ -27,7 +27,7 @@ pos-distribuido/
 │   │   ├── db/fake/                  mysql_repo, pg_repo, mongo_repo falsos (en memoria)
 │   │   └── services/                 venta_service, reabasto_service, comun
 │   ├── scripts/probar_pg_real.py     verifica pg_repo contra la BD de verdad
-│   └── tests/                        13 pruebas con repos falsos (fallas incluidas)
+│   └── tests/                        14 pruebas con repos falsos (fallas incluidas)
 └── docs/guia/
 ```
 
@@ -111,6 +111,20 @@ cd ..\..
 
 ```powershell
 Get-Content infra\postgres\datos_prueba.sql | docker exec -i pg-primary psql -U postgres -d pos_inventario
+```
+
+O, para cargar los datos completos (~71,000 registros; sustituye a `datos_prueba.sql`, no uses ambos):
+
+```powershell
+pip install -r datagen\requirements.txt
+```
+
+```powershell
+python datagen\gen_postgres.py --simular      # solo muestra los conteos, no se conecta
+```
+
+```powershell
+python datagen\gen_postgres.py                # carga en PC2_IP:5432; usa --limpiar para empezar de cero
 ```
 
 Comprueba la fragmentación:
