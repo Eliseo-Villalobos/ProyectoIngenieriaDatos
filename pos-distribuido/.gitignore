@@ -17,3 +17,7 @@ cola_reintentos.jsonl
 .idea/
 Thumbs.db
 .DS_Store
+
+# Clúster de prueba local de Mongo (Persona 3)
+infra/local-prueba/keyfile/
+infra/local-prueba/.env.local

@@ -1,0 +1,5 @@
+faker
+pymysql
+cryptography
+psycopg[binary]
+pymongo

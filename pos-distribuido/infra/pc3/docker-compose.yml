@@ -30,5 +30,58 @@ services:
       timeout: 3s
       retries: 5
 
+  # ===== MongoDB (Persona 3) =====
+  mongo-cfg:
+    image: mongo:7.0
+    container_name: mongo-cfg
+    restart: unless-stopped
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        cp /kf/mongo-keyfile /etc/mongo-keyfile && chmod 400 /etc/mongo-keyfile && chown mongodb:mongodb /etc/mongo-keyfile
+        exec mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all \
+          --keyFile /etc/mongo-keyfile --wiredTigerCacheSizeGB 0.25
+    ports: ["27019:27019"]
+    volumes:
+      - mongo_cfg_data:/data/configdb
+      - ../mongo/keyfile:/kf:ro
+
+  mongo-shard-a:
+    image: mongo:7.0
+    container_name: mongo-shard-a
+    restart: unless-stopped
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        cp /kf/mongo-keyfile /etc/mongo-keyfile && chmod 400 /etc/mongo-keyfile && chown mongodb:mongodb /etc/mongo-keyfile
+        exec mongod --shardsvr --replSet shardA --port 27018 --bind_ip_all \
+          --keyFile /etc/mongo-keyfile --wiredTigerCacheSizeGB 0.5
+    ports: ["27018:27018"]
+    volumes:
+      - mongo_shard_a_data:/data/db
+      - ../mongo/keyfile:/kf:ro
+
+  # Segundo shard OPCIONAL (Paso 5b). Solo arranca con:  docker compose --profile shardb ...
+  mongo-shard-b:
+    image: mongo:7.0
+    container_name: mongo-shard-b
+    restart: unless-stopped
+    profiles: ["shardb"]
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        cp /kf/mongo-keyfile /etc/mongo-keyfile && chmod 400 /etc/mongo-keyfile && chown mongodb:mongodb /etc/mongo-keyfile
+        exec mongod --shardsvr --replSet shardB --port 27020 --bind_ip_all \
+          --keyFile /etc/mongo-keyfile --wiredTigerCacheSizeGB 0.25
+    ports: ["27020:27020"]
+    volumes:
+      - mongo_shard_b_data:/data/db
+      - ../mongo/keyfile:/kf:ro
+  # (PC3 no lleva mongos)
+
 volumes:
   pg_standby_data:
+  # ===== MongoDB (Persona 3) =====
+  mongo_cfg_data:
+  mongo_shard_a_data:
+  mongo_shard_b_data:

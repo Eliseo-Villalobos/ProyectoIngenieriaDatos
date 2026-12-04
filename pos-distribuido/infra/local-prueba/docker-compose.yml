@@ -1,0 +1,39 @@
+# infra/local-prueba/docker-compose.yml — Clúster Mongo de PRUEBA en UNA sola PC (Persona 3).
+#
+# Simula las 3 PCs con 3 contenedores (pc1, pc2, pc3). Cada uno corre lo mismo que la PC real:
+#   cfgRS :27019, shardA :27018 y (pc1, pc2) mongos :27017.
+# Sirve para probar 01-cfg.js, 02-shard.js, 03-mongos.js, gen_mongo.py y mongo_repo.py sin la red armada.
+# NO es para la demo: ahí cada servicio va en su PC (infra/pc1..pc3).
+#
+# Uso:  .\infra\local-prueba\prueba-local.ps1          (levanta, inicia el clúster, carga datos)
+#       .\infra\local-prueba\prueba-local.ps1 -Borrar  (apaga y borra todo)
+name: pos-mongo-prueba
+
+x-pc: &pc
+  image: mongo:7.0
+  restart: unless-stopped
+  entrypoint: ["bash", "/scripts/arranque.sh"]
+  volumes:
+    - ./keyfile:/kf:ro
+    - ./arranque.sh:/scripts/arranque.sh:ro
+
+services:
+  pc1:
+    <<: *pc
+    container_name: pc1
+    hostname: pc1
+    environment: { MONGOS: "1" }
+    ports: ["27017:27017"]        # mongos de "PC1" → localhost:27017
+
+  pc2:
+    <<: *pc
+    container_name: pc2
+    hostname: pc2
+    environment: { MONGOS: "1" }
+    ports: ["27117:27017"]        # mongos de "PC2" → localhost:27117
+
+  pc3:
+    <<: *pc
+    container_name: pc3
+    hostname: pc3
+    environment: { MONGOS: "0" }
