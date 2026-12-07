@@ -1268,7 +1268,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 - avg by (nodo) (rate(windows_cpu_time_total{mode=\"idle\"}[1m])) * 100",
+          "expr": "100 - avg by (nodo) (rate(windows_cpu_time_seconds_total{mode=\"idle\"}[1m])) * 100",
           "legendFormat": "{{nodo}}",
           "refId": "A"
         }
@@ -1320,7 +1320,7 @@
     },
     {
       "type": "timeseries",
-      "title": "RAM libre",
+      "title": "RAM usada",
       "id": 24,
       "datasource": {
         "type": "prometheus",
@@ -1333,7 +1333,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (nodo) (windows_os_physical_memory_free_bytes)",
+          "expr": "max by (nodo) (100 * (1 - windows_memory_physical_free_bytes / windows_memory_physical_total_bytes))",
           "legendFormat": "{{nodo}}",
           "refId": "A"
         }
@@ -1358,7 +1358,7 @@
               }
             ]
           },
-          "unit": "bytes",
+          "unit": "percent",
           "custom": {
             "lineWidth": 2,
             "fillOpacity": 12,
