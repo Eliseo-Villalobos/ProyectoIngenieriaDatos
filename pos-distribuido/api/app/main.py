@@ -75,6 +75,13 @@ async def bd_no_disponible(request: Request, exc: BDNoDisponible):
     return JSONResponse(status_code=503, content={"detail": str(exc), "db": exc.db})
 
 
+@app.exception_handler(ValueError)
+async def dato_invalido(request: Request, exc: ValueError):
+    """Datos que no cuadran con la BD (empleado inexistente o de otra sucursal, venta que ya no está
+    ABIERTA...) los rechazan los repos con ValueError. Es culpa de la petición, no del servidor → 400."""
+    return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
 # ---------------------------------------------------------------------------------------------
 #  Modelos de entrada (Pydantic valida tipos y rangos y responde 422 si algo no cuadra)
 # ---------------------------------------------------------------------------------------------

@@ -8,7 +8,8 @@ from app.db.fake import precio_fake
 
 
 def abrir_turno(client, sucursal_id=1):
-    r = client.post("/turnos", json={"empleado_id": 1, "sucursal_id": sucursal_id, "caja_num": 1})
+    # El empleado N (1..5) pertenece a la sucursal N: regla ((empleado-1) % 5) + 1 del contrato
+    r = client.post("/turnos", json={"empleado_id": sucursal_id, "sucursal_id": sucursal_id, "caja_num": 1})
     assert r.status_code == 200
     return r.json()["turno_id"]
 
@@ -88,6 +89,15 @@ def test_validacion_de_entrada(client):
     t = abrir_turno(client)
     assert vender(client, t, [{"producto_id": 1, "cantidad": 0}]).status_code == 422
     assert vender(client, t, []).status_code == 422
+
+
+def test_turno_con_empleado_invalido_responde_400(client):
+    """El repo lanza ValueError y main.py lo convierte en 400 (antes salía como 500)."""
+    otra_sucursal = client.post("/turnos", json={"empleado_id": 1, "sucursal_id": 2, "caja_num": 1})
+    assert otra_sucursal.status_code == 400
+    assert "no pertenece" in otra_sucursal.json()["detail"]
+    inexistente = client.post("/turnos", json={"empleado_id": 9999, "sucursal_id": 1, "caja_num": 1})
+    assert inexistente.status_code == 400
 
 
 # ------------------------------------------------------------------ fallas (saga)

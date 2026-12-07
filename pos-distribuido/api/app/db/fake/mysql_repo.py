@@ -4,6 +4,7 @@ import threading
 from app.errores import BDNoDisponible
 
 N_CLIENTES = 8000
+N_EMPLEADOS = 150
 CAIDO = False
 FALLAR_PAGO = False   # para probar la compensación "devolver stock"
 
@@ -31,6 +32,11 @@ def ping() -> bool:
 
 def abrir_turno(empleado_id: int, sucursal_id: int, caja_num: int) -> int:
     _revisar()
+    # Mismas reglas que el repo real: 150 empleados y cada uno pertenece a ((id-1) % 5) + 1
+    if not 1 <= empleado_id <= N_EMPLEADOS:
+        raise ValueError(f"El empleado {empleado_id} no existe o no esta activo")
+    if ((empleado_id - 1) % 5) + 1 != sucursal_id:
+        raise ValueError(f"El empleado {empleado_id} no pertenece a la sucursal {sucursal_id}")
     with _lock:
         tid = _sig["turno"]; _sig["turno"] += 1
         turnos[tid] = {"turno_id": tid, "empleado_id": empleado_id, "sucursal_id": sucursal_id,
