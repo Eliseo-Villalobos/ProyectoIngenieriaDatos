@@ -143,10 +143,12 @@ bajar(7)
 # ---------------------------------------------------------------- Hosts
 fila("Computadoras (windows_exporter)")
 panel("timeseries", "CPU usada", [
-    ('100 - avg by (nodo) (rate(windows_cpu_time_total{mode="idle"}[1m])) * 100', "{{nodo}}")],
+    ('100 - avg by (nodo) (rate(windows_cpu_time_seconds_total{mode="idle"}[1m])) * 100', "{{nodo}}")],
     0, 12, unidad="percent")
-panel("timeseries", "RAM libre", [
-    ("max by (nodo) (windows_os_physical_memory_free_bytes)", "{{nodo}}")], 12, 12, unidad="bytes")
+# windows_exporter >= 0.30 movio la RAM al colector "memory" (windows_os_physical_memory_* ya no existe)
+panel("timeseries", "RAM usada", [
+    ("max by (nodo) (100 * (1 - windows_memory_physical_free_bytes / windows_memory_physical_total_bytes))",
+     "{{nodo}}")], 12, 12, unidad="percent")
 bajar(7)
 
 dashboard = {

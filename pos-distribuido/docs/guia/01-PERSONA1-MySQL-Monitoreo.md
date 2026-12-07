@@ -621,8 +621,8 @@ docker compose --env-file ..\.env up -d prometheus grafana mysqld-exp-pc1 mysqld
 | Retraso standby PostgreSQL | `pg_replication_lag_seconds` |
 | Estado miembros Mongo | `mongodb_mongod_replset_member_state` |
 | Cola de reintentos | `pos_cola_reintentos` |
-| CPU por PC | `100 - avg by (nodo) (rate(windows_cpu_time_total{mode="idle"}[1m])) * 100` |
-| RAM libre por PC | `windows_os_physical_memory_free_bytes` |
+| CPU por PC | `100 - avg by (nodo) (rate(windows_cpu_time_seconds_total{mode="idle"}[1m])) * 100` |
+| RAM usada por PC (%) | `windows_memory_physical_free_bytes` y `windows_memory_physical_total_bytes` |
 
 > Los nombres exactos de algunas métricas cambian entre versiones de exporter: confírmalos en **Explore** antes
 > de armar el panel. Las métricas `pos_*` las expone la API (Persona 2).
