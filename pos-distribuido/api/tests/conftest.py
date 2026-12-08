@@ -10,11 +10,12 @@ os.environ.update(FAKE_MYSQL="1", FAKE_POSTGRES="1", FAKE_MONGO="1",
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import cola_reintentos, disponibilidad, main  # noqa: E402
+from app import cola_compensaciones, cola_reintentos, disponibilidad, main  # noqa: E402
 from app.db import mongo_repo, mysql_repo, pg_repo  # noqa: E402
 
 # Los hilos de fondo no deben interferir con las pruebas: las pruebas procesan la cola a mano.
 cola_reintentos.INTERVALO = 3600
+cola_compensaciones.INTERVALO = 3600
 main.INTERVALO_SALUD = 3600
 
 
@@ -33,7 +34,8 @@ def limpiar():
         repo.CAIDO = False
     mysql_repo.FALLAR_PAGO = False
     disponibilidad.marcar_mongo_ok()
-    for archivo in (cola_reintentos.ARCHIVO, cola_reintentos.ARCHIVO_ERRORES):
+    for archivo in (cola_reintentos.ARCHIVO, cola_reintentos.ARCHIVO_ERRORES,
+                    cola_compensaciones.ARCHIVO, cola_compensaciones.ARCHIVO_ERRORES):
         if os.path.exists(archivo):
             os.remove(archivo)
     yield

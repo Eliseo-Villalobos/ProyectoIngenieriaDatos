@@ -11,6 +11,7 @@ se ejecuta una COMPENSACIÓN que deshace lo anterior.
   4. Identificar cliente ................. MySQL
   5. Crear venta ABIERTA ................. MySQL        503
   6. Descontar inventario ................ PostgreSQL   → compensa: cancelar venta en MySQL
+                                                          (si MySQL no está: cola_compensaciones la reintenta)
   7. Cobrar (venta PAGADA) ............... MySQL        → compensa: devolver stock en PostgreSQL
   8. Ticket + evento ..................... Mongo        → cola de reintentos (la venta sigue)
   9. Reabasto automático ................. PG + Mongo   → solo se registra (la venta sigue)
@@ -20,7 +21,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from fastapi import HTTPException
 
-from app import disponibilidad
+from app import cola_compensaciones, disponibilidad
 from app.db import mongo_repo, mysql_repo, pg_repo
 from app.errores import BDNoDisponible
 from app.metrics import COMPENSACIONES, VENTAS, medir
@@ -38,9 +39,10 @@ def q(x) -> Decimal:
     return Decimal(str(x)).quantize(Decimal("0.01"), ROUND_HALF_UP)
 
 
-def _compensar(accion: str, venta_id: int, fn) -> None:
+def _compensar(accion: str, venta_id: int, fn, si_bd_caida=None) -> None:
     """Ejecuta una compensación sin dejar que su propia falla tape el error original.
-    Si falla, queda registrada (métrica + evento) para revisarla a mano: va a la bitácora."""
+    Si falla, queda registrada (métrica + evento). Si falló porque la BD no está y se dio `si_bd_caida`,
+    se llama para dejarla pendiente de reintento en vez de abandonarla."""
     try:
         fn()
         COMPENSACIONES.labels(accion, "ok").inc()
@@ -48,6 +50,15 @@ def _compensar(accion: str, venta_id: int, fn) -> None:
         COMPENSACIONES.labels(accion, "fallida").inc()
         log.error("Compensación %s de la venta %s FALLÓ: %s", accion, venta_id, e)
         evento("COMPENSACION_FALLIDA", venta_id=venta_id, accion=accion, error=str(e))
+        if si_bd_caida and isinstance(e, BDNoDisponible):
+            si_bd_caida()
+
+
+def _cancelar_venta(venta_id: int, motivo: str) -> None:
+    """Compensación en MySQL. Si MySQL no está, la cancelación se encola y se reintenta sola
+    (antes se quedaba ABIERTA para siempre: hallazgo del día de integración, venta 15332)."""
+    _compensar("cancelar_venta", venta_id, lambda: mysql_repo.cancelar_venta(venta_id, motivo),
+               si_bd_caida=lambda: cola_compensaciones.encolar_cancelacion(venta_id, motivo))
 
 
 def procesar_venta(req) -> dict:
@@ -135,13 +146,12 @@ def _procesar(req) -> dict:
         with medir("postgres", "descontar_stock"):
             pg_repo.descontar_stock(req.sucursal_id, venta_id, items)
     except pg_repo.StockInsuficiente as e:
-        _compensar("cancelar_venta", venta_id, lambda: mysql_repo.cancelar_venta(venta_id, "SIN_STOCK"))
+        _cancelar_venta(venta_id, "SIN_STOCK")
         evento("VENTA_RECHAZADA", venta_id=venta_id, motivo="SIN_STOCK", producto_id=e.producto_id)
         VENTAS.labels("sin_stock").inc()
         raise HTTPException(409, f"Sin stock del producto {e.producto_id}") from e
     except BDNoDisponible:
-        _compensar("cancelar_venta", venta_id,
-                   lambda: mysql_repo.cancelar_venta(venta_id, "INVENTARIO_NO_DISPONIBLE"))
+        _cancelar_venta(venta_id, "INVENTARIO_NO_DISPONIBLE")
         evento("VENTA_RECHAZADA", venta_id=venta_id, motivo="INVENTARIO_NO_DISPONIBLE")
         raise
 
@@ -151,8 +161,8 @@ def _procesar(req) -> dict:
             mysql_repo.registrar_pago_y_cerrar(venta_id, req.metodo_pago, float(total), None)
     except Exception:
         _compensar("devolver_stock", venta_id, lambda: pg_repo.devolver_stock(req.sucursal_id, venta_id, items))
-        # Si MySQL sigue arriba, también cancelamos; si está caído esto fallará y quedará registrado.
-        _compensar("cancelar_venta", venta_id, lambda: mysql_repo.cancelar_venta(venta_id, "PAGO_FALLIDO"))
+        # Si MySQL sigue arriba, también cancelamos; si está caído, la cancelación se encola y se reintenta.
+        _cancelar_venta(venta_id, "PAGO_FALLIDO")
         evento("VENTA_RECHAZADA", venta_id=venta_id, motivo="PAGO_FALLIDO")
         raise
 
