@@ -15,8 +15,10 @@ DB_UP = Gauge("pos_db_disponible", "1 si la BD responde", ["db"])
 COLA = Gauge("pos_cola_reintentos", "Operaciones de Mongo pendientes de reintento")
 REINTENTOS = Counter("pos_cola_reintentos_ok_total", "Operaciones de la cola que se lograron guardar en Mongo")
 
-# accion: cancelar_venta | devolver_stock ;  resultado: ok | fallida
+# accion: cancelar_venta | devolver_stock ;  resultado: ok | fallida | reintento_ok
 COMPENSACIONES = Counter("pos_compensaciones_total", "Compensaciones del patrón saga", ["accion", "resultado"])
+COMPENSACIONES_PENDIENTES = Gauge("pos_compensaciones_pendientes",
+                                  "Cancelaciones de venta en MySQL esperando reintento (cola_compensaciones)")
 
 COMPRAS = Counter("pos_compras_reabasto_total", "Órdenes de compra automáticas generadas")
 

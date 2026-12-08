@@ -11,6 +11,9 @@ __pycache__/
 # Archivos que genera la API al correr
 *.log
 cola_reintentos.jsonl
+cola_reintentos_errores.jsonl
+cola_compensaciones.jsonl
+cola_compensaciones_errores.jsonl
 
 # Editores / SO
 .vscode/

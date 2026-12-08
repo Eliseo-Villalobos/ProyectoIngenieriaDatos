@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from prometheus_client import make_asgi_app
 from pydantic import BaseModel, Field
 
-from app import cola_reintentos, disponibilidad
+from app import cola_compensaciones, cola_reintentos, disponibilidad
 from app.db import REPOS_FALSOS, mongo_repo, mysql_repo, pg_repo
 from app.errores import BDNoDisponible
 from app.metrics import DB_UP
@@ -57,6 +57,7 @@ async def lifespan(app: FastAPI):
         if hasattr(repo, "abrir"):          # cada repo real puede tener su pool de conexiones
             repo.abrir()
     cola_reintentos.iniciar(mongo_repo)
+    cola_compensaciones.iniciar(mysql_repo)
     threading.Thread(target=_vigilar_salud, daemon=True, name="salud").start()
     yield
     # ---- al apagar ----
@@ -128,6 +129,7 @@ def estado():
         "postgres_servidor": pg_repo.servidor_actual(),
         "mongo_circuito_abierto": not disponibilidad.mongo_disponible(),
         "cola_reintentos_pendientes": cola_reintentos.pendientes(),
+        "compensaciones_pendientes": cola_compensaciones.pendientes(),
         "repos_falsos": REPOS_FALSOS,
     }
 
