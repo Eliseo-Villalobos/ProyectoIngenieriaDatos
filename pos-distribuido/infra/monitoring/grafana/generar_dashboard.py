@@ -129,6 +129,16 @@ panel("timeseries", "Latencia p95 por base de datos", [
     ("histogram_quantile(0.95, sum by (le, db) (rate(pos_db_latencia_segundos_bucket[1m])))", "{{db}}")],
     12, 12, unidad="s")
 bajar(7)
+panel("timeseries", "Consistencia eventual: pendientes de reintento", [
+    ("max by (nodo) (pos_compensaciones_pendientes)", "cancelaciones MySQL {{nodo}}"),
+    ("max by (nodo) (pos_cola_reintentos)", "escrituras Mongo {{nodo}}")], 0, 12, decimales=0,
+    descripcion="Operaciones que fallaron porque una base no respondia y la API reintenta sola. "
+                "Si sube durante una falla y regresa a 0, el sistema volvio a quedar consistente.")
+panel("timeseries", "Compensaciones de la saga", [
+    ("sum by (accion, resultado) (increase(pos_compensaciones_total[1m]))", "{{accion}} {{resultado}}")],
+    12, 12, decimales=0,
+    descripcion="cancelar_venta / devolver_stock: ok, fallida (se encola) y reintento_ok (la cola la resolvio).")
+bajar(7)
 
 # ---------------------------------------------------------------- PostgreSQL y Mongo
 fila("PostgreSQL (Persona 2) y MongoDB (Persona 3)")

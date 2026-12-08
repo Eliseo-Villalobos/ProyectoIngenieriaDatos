@@ -1034,22 +1034,161 @@
       }
     },
     {
+      "type": "timeseries",
+      "title": "Consistencia eventual: pendientes de reintento",
+      "id": 18,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Operaciones que fallaron porque una base no respondia y la API reintenta sola. Si sube durante una falla y regresa a 0, el sistema volvio a quedar consistente.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nodo) (pos_compensaciones_pendientes)",
+          "legendFormat": "cancelaciones MySQL {{nodo}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (nodo) (pos_cola_reintentos)",
+          "legendFormat": "escrituras Mongo {{nodo}}",
+          "refId": "B"
+        }
+      ],
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Compensaciones de la saga",
+      "id": 19,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "cancelar_venta / devolver_stock: ok, fallida (se encola) y reintento_ok (la cola la resolvio).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (accion, resultado) (increase(pos_compensaciones_total[1m]))",
+          "legendFormat": "{{accion}} {{resultado}}",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 33
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "decimals": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "type": "row",
       "title": "PostgreSQL (Persona 2) y MongoDB (Persona 3)",
-      "id": 18,
+      "id": 20,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 33
+        "y": 40
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "Retraso del standby PostgreSQL",
-      "id": 19,
+      "id": 21,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1070,7 +1209,7 @@
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 34
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -1114,7 +1253,7 @@
     {
       "type": "timeseries",
       "title": "Conexiones PostgreSQL",
-      "id": 20,
+      "id": 22,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1135,7 +1274,7 @@
         "h": 7,
         "w": 8,
         "x": 8,
-        "y": 34
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -1178,7 +1317,7 @@
     {
       "type": "timeseries",
       "title": "Operaciones MongoDB por segundo",
-      "id": 21,
+      "id": 23,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1199,7 +1338,7 @@
         "h": 7,
         "w": 8,
         "x": 16,
-        "y": 34
+        "y": 41
       },
       "fieldConfig": {
         "defaults": {
@@ -1243,20 +1382,20 @@
     {
       "type": "row",
       "title": "Computadoras (windows_exporter)",
-      "id": 22,
+      "id": 24,
       "collapsed": false,
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 41
+        "y": 48
       },
       "panels": []
     },
     {
       "type": "timeseries",
       "title": "CPU usada",
-      "id": 23,
+      "id": 25,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1277,7 +1416,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 42
+        "y": 49
       },
       "fieldConfig": {
         "defaults": {
@@ -1321,7 +1460,7 @@
     {
       "type": "timeseries",
       "title": "RAM usada",
-      "id": 24,
+      "id": 26,
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1342,7 +1481,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 42
+        "y": 49
       },
       "fieldConfig": {
         "defaults": {
